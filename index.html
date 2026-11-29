@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventures of Mia: Multiplayer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            max-height: 800px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .stats {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .stats h3 {
+            color: #00ffff;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .stat-icon {
+            width: 20px;
+            text-align: center;
+        }
+
+        #menu, #gameOver {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        #menu h1, #gameOver h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        #menu h2, #gameOver h2 {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            background: linear-gradient(45deg, #00ffff, #0080ff);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #roomCode {
+            font-size: 36px;
+            color: #00ffff;
+            margin: 20px;
+            padding: 20px;
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            letter-spacing: 5px;
+        }
+
+        #joinRoom {
+            margin-top: 20px;
+        }
+
+        #joinRoom input {
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 10px;
+            border: 2px solid #00ffff;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            text-align: center;
+            letter-spacing: 3px;
+            width: 200px;
+        }
+
+        .controls-info {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            max-width: 600px;
+        }
+
+        .controls-info h3 {
+            color: #00ffff;
+            margin-bottom: 15px;
+        }
+
+        .control-item {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .key {
+            background: rgba(0, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 5px;
+            border: 1px solid #00ffff;
+            font-family: monospace;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            color: #00ffff;
+            z-index: 50;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 255, 255, 0.3);
+            border-top: 4px solid #00ffff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #pauseBtn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            pointer-events: all;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui" class="hidden">
+            <div class="stats">
+                <h3>Игрок 1</h3>
+                <div class="stat-item">
+                    <span class="stat-icon">💎</span>
+                    <span id="crystals1">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">📏</span>
+                    <span id="distance1">0 м</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">⚡</span>
+                    <span id="mana1">100</span>
+                </div>
+            </div>
+            <div class="stats">
+                <h3>Игрок 2</h3>
+                <div class="stat-item">
+                    <span class="stat-icon">💎</span>
+                    <span id="crystals2">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">📏</span>
+                    <span id="distance2">0 м</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">⚡</span>
+                    <span id="mana2">100</span>
+                </div>
+            </div>
+        </div>
+
+        <button id="pauseBtn" class="btn hidden" onclick="togglePause()">⏸ Пауза</button>
+
+        <div id="menu">
+            <h1>Adventures of Mia</h1>
+            <h2>LEGENDS OF THE LOST PATH</h2>
+            
+            <div id="menuOptions">
+                <button class="btn" onclick="createRoom()">Создать комнату</button>
+                <div id="joinRoom">
+                    <input type="text" id="roomInput" placeholder="Код комнаты" maxlength="6">
+                    <button class="btn" onclick="joinRoom()">Присоединиться</button>
+                </div>
+            </div>
+
+            <div id="roomDisplay" class="hidden">
+                <h3>Код комнаты:</h3>
+                <div id="roomCode"></div>
+                <p>Ожидание второго игрока...</p>
+                <div class="spinner"></div>
+            </div>
+
+            <div class="controls-info">
+                <h3>Управление:</h3>
+                <div class="control-item">
+                    <span class="key">ПРОБЕЛ / W</span>
+                    <span>Прыжок (x2 в воздухе)</span>
+                </div>
+                <div class="control-item">
+                    <span class="key">1</span>
+                    <span>Лесной щит (30 маны)</span>
+                </div>
+                <div class="control-item">
+                    <span class="key">2</span>
+                    <span>Поток маны (супер-прыжок)</span>
+                </div>
+                <div class="control-item">
+                    <span class="key">3</span>
+                    <span>Искра лисёнка (разбить преграду)</span>
+                </div>
+                <div class="control-item">
+                    <span class="key">← →</span>
+                    <span>Движение</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="gameOver" class="hidden">
+            <h1>Путешествие завершено!</h1>
+            <h2 id="finalScore"></h2>
+            <div id="finalStats"></div>
+            <button class="btn" onclick="location.reload()">Играть снова</button>
+        </div>
+
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <p>Загрузка...</p>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <script>
+        // Firebase конфигурация - ЗАМЕНИТЕ НА СВОЮ
+        const firebaseConfig = {
+            apiKey: "AIzaSyDwGWAMY3ivKf2pZLQ87kB7tnj9GS3kCvY",
+            authDomain: "whatsapp-fc91e.firebaseapp.com",
+            databaseURL: "https://whatsapp-fc91e-default-rtdb.firebaseio.com",
+            projectId: "whatsapp-fc91e",
+            storageBucket: "whatsapp-fc91e.appspot.com",
+            messagingSenderId: "245791575033",
+            appId: "1:245791575033:web:3255c5f28c3b3bddcf4b28",
+            measurementId: "G-M7YJSTX4EX"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Игровые переменные
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'menu';
+        let roomId = null;
+        let playerId = null;
+        let playerNumber = 1;
+        let isPaused = false;
+        let animationId;
+        
+        // Игровые объекты
+        let players = {};
+        let crystals = [];
+        let obstacles = [];
+        let particles = [];
+        let camera = { x: 0, y: 0 };
+        
+        // Игровые константы
+        const GRAVITY = 0.6;
+        const JUMP_FORCE = -15;
+        const MOVE_SPEED = 5;
+        const GROUND_Y = 600;
+        const WORLD_WIDTH = 5000;
+        
+        // Управление
+        const keys = {};
+        
+        // Класс игрока
+        class Player {
+            constructor(id, number) {
+                this.id = id;
+                this.number = number;
+                this.x = number === 1 ? 100 : 200;
+                this.y = GROUND_Y - 80;
+                this.width = 50;
+                this.height = 80;
+                this.vx = 0;
+                this.vy = 0;
+                this.jumps = 0;
+                this.maxJumps = 2;
+                this.crystals = 0;
+                this.mana = 100;
+                this.distance = 0;
+                this.onGround = false;
+                this.hasShield = false;
+                this.shieldTimer = 0;
+                this.color = number === 1 ? '#00ffff' : '#ff00ff';
+                this.foxCompanion = { x: 0, y: 0, angle: 0 };
+            }
+
+            update() {
+                // Гравитация
+                this.vy += GRAVITY;
+                
+                // Движение
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Земля
+                if (this.y + this.height > GROUND_Y) {
+                    this.y = GROUND_Y - this.height;
+                    this.vy = 0;
+                    this.jumps = 0;
+                    this.onGround = true;
+                } else {
+                    this.onGround = false;
+                }
+                
+                // Границы мира
+                this.x = Math.max(0, Math.min(this.x, WORLD_WIDTH - this.width));
+                
+                // Расстояние
+                this.distance = Math.floor(this.x / 10);
+                
+                // Щит
+                if (this.hasShield) {
+                    this.shieldTimer--;
+                    if (this.shieldTimer <= 0) {
+                        this.hasShield = false;
+                    }
+                }
+                
+                // Регенерация маны
+                if (this.mana < 100) {
+                    this.mana += 0.1;
+                }
+                
+                // Лисёнок
+                this.foxCompanion.x = this.x - 30;
+                this.foxCompanion.y = this.y + 20;
+                this.foxCompanion.angle += 0.1;
+            }
+
+            jump() {
+                if (this.jumps < this.maxJumps) {
+                    this.vy = JUMP_FORCE;
+                    this.jumps++;
+                    this.onGround = false;
+                    createParticles(this.x + this.width/2, this.y + this.height, this.color);
+                }
+            }
+
+            activateShield() {
+                if (this.mana >= 30) {
+                    this.mana -= 30;
+                    this.hasShield = true;
+                    this.shieldTimer = 180; // 3 секунды
+                }
+            }
+
+            manaFlow() {
+                if (this.mana >= 20) {
+                    this.mana -= 20;
+                    this.vy = JUMP_FORCE * 1.5;
+                    this.jumps = 0;
+                    createParticles(this.x + this.width/2, this.y + this.height, '#00ff00');
+                }
+            }
+
+            foxSpark() {
+                if (this.mana >= 40) {
+                    this.mana -= 40;
+                    // Разрушить ближайшие препятствия
+                    obstacles = obstacles.filter(obs => {
+                        const dist = Math.hypot(obs.x - this.x, obs.y - this.y);
+                        if (dist < 150) {
+                            createParticles(obs.x, obs.y, '#ff8800');
+                            return false;
+                        }
+                        return true;
+                    });
+                }
+            }
+
+            draw() {
+                // Тень
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(this.x + this.width/2, GROUND_Y, this.width/2, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Щит
+                if (this.hasShield) {
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 3;
+                    ctx.globalAlpha = 0.5 + Math.sin(Date.now() / 100) * 0.3;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width/2, this.y + this.height/2, 50, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                // Тело персонажа
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Глаза
+                ctx.fillStyle = 'white';
+                ctx.fillRect(this.x + 10, this.y + 20, 10, 10);
+                ctx.fillRect(this.x + 30, this.y + 20, 10, 10);
+                ctx.fillStyle = 'black';
+                ctx.fillRect(this.x + 13, this.y + 23, 4, 4);
+                ctx.fillRect(this.x + 33, this.y + 23, 4, 4);
+                
+                // Лисёнок
+                ctx.fillStyle = '#ff8800';
+                ctx.beginPath();
+                ctx.arc(this.foxCompanion.x, this.foxCompanion.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Хвост лисёнка
+                ctx.strokeStyle = '#ff8800';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(this.foxCompanion.x - 10, this.foxCompanion.y);
+                ctx.quadraticCurveTo(
+                    this.foxCompanion.x - 20, 
+                    this.foxCompanion.y + Math.sin(this.foxCompanion.angle) * 10,
+                    this.foxCompanion.x - 25,
+                    this.foxCompanion.y - 5
+                );
+                ctx.stroke();
+                
+                // Имя игрока
+                ctx.fillStyle = this.color;
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Игрок ${this.number}`, this.x + this.width/2, this.y - 10);
+            }
+        }
+
+        // Класс кристалла
+        class Crystal {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = 20;
+                this.collected = false;
+                this.angle = 0;
+            }
+
+            update() {
+                this.angle += 0.05;
+            }
+
+            draw() {
+                if (this.collected) return;
+                
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                
+                // Свечение
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00ffff';
+                
+                // Кристалл
+                ctx.fillStyle = '#00ffff';
+                ctx.beginPath();
+                ctx.moveTo(0, -this.size);
+                ctx.lineTo(this.size/2, 0);
+                ctx.lineTo(0, this.size);
+                ctx.lineTo(-this.size/2, 0);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        // Класс препятствия
+        class Obstacle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.width = 60;
+                this.height = 80;
+                this.type = type; // 'rock', 'tree', 'rune'
+            }
+
+            draw() {
+                ctx.fillStyle = '#444';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Детали
+                ctx.fillStyle = '#666';
+                ctx.fillRect(this.x + 10, this.y + 10, 20, 20);
+                ctx.fillRect(this.x + 30, this.y + 40, 20, 20);
+            }
+        }
+
+        // Частицы
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 30,
+                    color: color
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                p.life--;
+                return p.life > 0;
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life / 30;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 5, 5);
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        // Генерация уровня
+        function generateLevel() {
+            crystals = [];
+            obstacles = [];
+            
+            // Кристаллы
+            for (let i = 0; i < 50; i++) {
+                const x = 300 + Math.random() * (WORLD_WIDTH - 400);
+                const y = GROUND_Y - 100 - Math.random() * 200;
+                crystals.push(new Crystal(x, y));
+            }
+            
+            // Препятствия
+            for (let i = 0; i < 20; i++) {
+                const x = 500 + Math.random() * (WORLD_WIDTH - 600);
+                const y = GROUND_Y - 80;
+                const types = ['rock', 'tree', 'rune'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                obstacles.push(new Obstacle(x, y, type));
+            }
+        }
+
+        // Отрисовка фона
+        function drawBackground() {
+            // Градиент неба
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(0.5, '#16213e');
+            gradient.addColorStop(1, '#0f3460');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Деревья на заднем плане
+            ctx.fillStyle = 'rgba(0, 50, 100, 0.3)';
+            for (let i = 0; i < 10; i++) {
+                const x = (i * 200 - camera.x * 0.3) % (canvas.width + 200);
+                ctx.fillRect(x, 200, 80, 400);
+                ctx.beginPath();
+                ctx.arc(x + 40, 200, 60, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Руны
+            ctx.fillStyle = 'rgba(0, 255, 255, 0.1)';
+            ctx.font = '40px Arial';
+            for (let i = 0; i < 5; i++) {
+                const x = (i * 400 - camera.x * 0.5) % (canvas.width + 400);
+                ctx.fillText('ᚠᚢᚦᚨᚱᚲ', x, 150);
+            }
+            
+            // Земля
+            ctx.fillStyle = '#2d5016';
+            ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+            
+            // Трава
+            ctx.fillStyle = '#3d7020';
+            for (let i = 0; i < canvas.width; i += 20) {
+                const x = (i - camera.x % 20);
+                ctx.fillRect(x, GROUND_Y - 5, 10, 10);
+            }
+        }
+
+        // Игровой цикл
+        function gameLoop() {
+            if (gameState !== 'playing' || isPaused) return;
+            
+            // Очистка
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Камера
+            const mainPlayer = players[playerId];
+            if (mainPlayer) {
+                camera.x = mainPlayer.x - canvas.width / 3;
+                camera.y = 0;
+            }
+            
+            // Фон
+            drawBackground();
+            
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+            
+            // Кристаллы
+            crystals.forEach(crystal => {
+                crystal.update();
+                crystal.draw();
+                
+                // Сбор кристаллов
+                Object.values(players).forEach(player => {
+                    const dist = Math.hypot(crystal.x - player.x, crystal.y - player.y);
+                    if (dist < 40 && !crystal.collected) {
+                        crystal.collected = true;
+                        player.crystals++;
+                        player.mana = Math.min(100, player.mana + 10);
+                        createParticles(crystal.x, crystal.y, '#00ffff');
+                    }
+                });
+            });
+            
+            // Препятствия
+            obstacles.forEach(obs => {
+                obs.draw();
+                
+                // Столкновения
+                Object.values(players).forEach(player => {
+                    if (player.x < obs.x + obs.width &&
+                        player.x + player.width > obs.x &&
+                        player.y < obs.y + obs.height &&
+                        player.y + player.height > obs.y) {
+                        
+                        if (!player.hasShield) {
+                            player.vx = -player.vx * 0.5;
+                            player.vy = -10;
+                        }
+                    }
+                });
+            });
+            
+            // Игроки
+            Object.values(players).forEach(player => {
+                player.update();
+                player.draw();
+            });
+            
+            // Частицы
+            updateParticles();
+            drawParticles();
+            
+            ctx.restore();
+            
+            // UI обновление
+            updateUI();
+            
+            // Синхронизация с Firebase
+            syncToFirebase();
+            
+            // Проверка конца игры
+            if (mainPlayer && mainPlayer.distance >= 500) {
+                endGame();
+                return;
+            }
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // Синхронизация с Firebase
+        function syncToFirebase() {
+            if (!roomId || !playerId) return;
+            
+            const player = players[playerId];
+            if (!player) return;
+            
+            database.ref(`rooms/${roomId}/players/${playerId}`).set({
+                x: player.x,
+                y: player.y,
+                vx: player.vx,
+                vy: player.vy,
+                crystals: player.crystals,
+                mana: player.mana,
+                distance: player.distance,
+                jumps: player.jumps,
+                hasShield: player.hasShield
+            });
+        }
+
+        // Получение данных из Firebase
+        function listenToRoom() {
+            if (!roomId) return;
+            
+            database.ref(`rooms/${roomId}/players`).on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                
+                Object.keys(data).forEach(id => {
+                    if (id !== playerId && !players[id]) {
+                        // Новый игрок присоединился
+                        const playerData = data[id];
+                        players[id] = new Player(id, 2);
+                        players[id].x = playerData.x;
+                        players[id].y = playerData.y;
+                    } else if (id !== playerId && players[id]) {
+                        // Обновление позиции другого игрока
+                        const playerData = data[id];
+                        players[id].x = playerData.x;
+                        players[id].y = playerData.y;
+                        players[id].crystals = playerData.crystals;
+                        players[id].mana = playerData.mana;
+                        players[id].distance = playerData.distance;
+                    }
+                });
+            });
+        }
+
+        // Обновление UI
+        function updateUI() {
+            const player1 = Object.values(players).find(p => p.number === 1);
+            const player2 = Object.values(players).find(p => p.number === 2);
+            
+            if (player1) {
+                document.getElementById('crystals1').textContent = player1.crystals;
+                document.getElementById('distance1').textContent = player1.distance + ' м';
+                document.getElementById('mana1').textContent = Math.floor(player1.mana);
+            }
+            
+            if (player2) {
+                document.getElementById('crystals2').textContent = player2.crystals;
+                document.getElementById('distance2').textContent = player2.distance + ' м';
+                document.getElementById('mana2').textContent = Math.floor(player2.mana);
+            }
+        }
+
+        // Управление
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            
+            const player = players[playerId];
+            if (!player) return;
+            
+            if (e.code === 'Space' || e.code === 'KeyW') {
+                e.preventDefault();
+                player.jump();
+            }
+            
+            if (e.code === 'Digit1') {
+                player.activateShield();
+            }
+            
+            if (e.code === 'Digit2') {
+                player.manaFlow();
+            }
+            
+            if (e.code === 'Digit3') {
+                player.foxSpark();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Обработка движения
+        function handleInput() {
+            const player = players[playerId];
+            if (!player) return;
+            
+            player.vx = 0;
+            
+            if (keys['ArrowLeft'] || keys['KeyA']) {
+                player.vx = -MOVE_SPEED;
+            }
+            if (keys['ArrowRight'] || keys['KeyD']) {
+                player.vx = MOVE_SPEED;
+            }
+        }
+
+        setInterval(handleInput, 1000/60);
+
+        // Создание комнаты
+        function createRoom() {
+            roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+            playerId = 'player1_' + Date.now();
+            playerNumber = 1;
+            
+            database.ref(`rooms/${roomId}`).set({
+                created: Date.now(),
+                players: {}
+            });
+            
+            document.getElementById('menuOptions').classList.add('hidden');
+            document.getElementById('roomDisplay').classList.remove('hidden');
+            document.getElementById('roomCode').textContent = roomId;
+            
+            // Ожидание второго игрока
+            database.ref(`rooms/${roomId}/players`).on('child_added', (snapshot) => {
+                if (Object.keys(snapshot.val()).length >= 2 || 
+                    database.ref(`rooms/${roomId}/players`).once('value').then(s => Object.keys(s.val()).length >= 2)) {
+                    startGame();
+                }
+            });
+        }
+
+        // Присоединение к комнате
+        function joinRoom() {
+            const input = document.getElementById('roomInput').value.toUpperCase();
+            
+            database.ref(`rooms/${input}`).once('value', (snapshot) => {
+                if (snapshot.exists()) {
+                    roomId = input;
+                    playerId = 'player2_' + Date.now();
+                    playerNumber = 2;
+                    startGame();
+                } else {
+                    alert('Комната не найдена!');
+                }
+            });
+        }
+
+        // Начало игры
+        function startGame() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('ui').classList.remove('hidden');
+            document.getElementById('pauseBtn').classList.remove('hidden');
+            
+            gameState = 'playing';
+            
+            // Инициализация игроков
+            players[playerId] = new Player(playerId, playerNumber);
+            
+            // Генерация уровня
+            generateLevel();
+            
+            // Слушатель Firebase
+            listenToRoom();
+            
+            // Запуск игры
+            gameLoop();
+        }
+
+        // Пауза
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('pauseBtn').textContent = isPaused ? '▶ Продолжить' : '⏸ Пауза';
+            
+            if (!isPaused) {
+                gameLoop();
+            }
+        }
+
+        // Конец игры
+        function endGame() {
+            gameState = 'gameover';
+            cancelAnimationFrame(animationId);
+            
+            const player = players[playerId];
+            document.getElementById('gameOver').classList.remove('hidden');
+            document.getElementById('finalScore').textContent = `Пройдено: ${player.distance} м`;
+            document.getElementById('finalStats').innerHTML = `
+                <div class="stats" style="margin: 20px;">
+                    <div class="stat-item">💎 Кристаллы: ${player.crystals}</div>
+                    <div class="stat-item">📏 Дистанция: ${player.distance} м</div>
+                </div>
+            `;
+            
+            // Очистка комнаты
+            database.ref(`rooms/${roomId}`).remove();
+        }
+
+        // Resize canvas
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Тач управление
+        let touchStartX = 0;
+        
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            const player = players[playerId];
+            if (player) player.jump();
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touchX = e.touches[0].clientX;
+            const player = players[playerId];
+            if (!player) return;
+            
+            if (touchX < touchStartX - 20) {
+                player.vx = -MOVE_SPEED;
+            } else if (touchX > touchStartX + 20) {
+                player.vx = MOVE_SPEED;
+            }
+        });
+
+        canvas.addEventListener('touchend', () => {
+            const player = players[playerId];
+            if (player) player.vx = 0;
+        });
+    </script>
+</body>
+</html>
